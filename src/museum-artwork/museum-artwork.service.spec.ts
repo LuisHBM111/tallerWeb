@@ -1,19 +1,18 @@
-/* eslint-disable prettier/prettier */
 import { Test, TestingModule } from '@nestjs/testing';
 import { Repository } from 'typeorm';
 import { TypeOrmTestingConfig } from '../shared/testing-utils/typeorm-testing-config';
 import { MuseumArtworkService } from './museum-artwork.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { faker } from '@faker-js/faker';
-import {ArtworkEntity} from "../artwork/artwork.entity/artwork.entity";
-import {MuseumEntity} from "../museum/museum.entity/museum.entity";
+import { ArtworkEntity } from '../artwork/artwork.entity/artwork.entity';
+import { MuseumEntity } from '../museum/museum.entity/museum.entity';
 
 describe('MuseumArtworkService', () => {
   let service: MuseumArtworkService;
   let museumRepository: Repository<MuseumEntity>;
   let artworkRepository: Repository<ArtworkEntity>;
   let museum: MuseumEntity;
-  let artworksList : ArtworkEntity[];
+  let artworksList: ArtworkEntity[];
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -22,25 +21,29 @@ describe('MuseumArtworkService', () => {
     }).compile();
 
     service = module.get<MuseumArtworkService>(MuseumArtworkService);
-    museumRepository = module.get<Repository<MuseumEntity>>(getRepositoryToken(MuseumEntity));
-    artworkRepository = module.get<Repository<ArtworkEntity>>(getRepositoryToken(ArtworkEntity));
+    museumRepository = module.get<Repository<MuseumEntity>>(
+      getRepositoryToken(MuseumEntity),
+    );
+    artworkRepository = module.get<Repository<ArtworkEntity>>(
+      getRepositoryToken(ArtworkEntity),
+    );
 
     await seedDatabase();
   });
 
   const seedDatabase = async () => {
-    artworkRepository.clear();
-    museumRepository.clear();
+    await artworkRepository.clear();
+    await museumRepository.clear();
 
     artworksList = [];
-    for(let i = 0; i < 5; i++){
+    for (let i = 0; i < 5; i++) {
       const artwork: ArtworkEntity = await artworkRepository.save({
         name: faker.company.name(),
         year: parseInt(faker.random.numeric()),
         description: faker.lorem.sentence(),
-        type: "Painting",
-        mainImage: faker.image.imageUrl()
-      })
+        type: 'Painting',
+        mainImage: faker.image.imageUrl(),
+      });
       artworksList.push(artwork);
     }
 
@@ -50,9 +53,10 @@ describe('MuseumArtworkService', () => {
       address: faker.address.secondaryAddress(),
       city: faker.address.city(),
       image: faker.image.imageUrl(),
-      artworks: artworksList
-    })
-  }
+      foundedBefore: 1950,
+      artworks: artworksList,
+    });
+  };
 
   it('should be defined', () => {
     expect(service).toBeDefined();
@@ -63,8 +67,8 @@ describe('MuseumArtworkService', () => {
       name: faker.company.name(),
       year: parseInt(faker.random.numeric()),
       description: faker.lorem.sentence(),
-      type: "Painting",
-      mainImage: faker.image.imageUrl()
+      type: 'Painting',
+      mainImage: faker.image.imageUrl(),
     });
 
     const newMuseum: MuseumEntity = await museumRepository.save({
@@ -72,18 +76,22 @@ describe('MuseumArtworkService', () => {
       description: faker.lorem.sentence(),
       address: faker.address.secondaryAddress(),
       city: faker.address.city(),
-      image: faker.image.imageUrl()
-    })
+      image: faker.image.imageUrl(),
+      foundedBefore: 1950,
+    });
 
-    const result: MuseumEntity = await service.addArtworkMuseum(newMuseum.id, newArtwork.id);
+    const result: MuseumEntity = await service.addArtworkMuseum(
+      newMuseum.id,
+      newArtwork.id,
+    );
 
     expect(result.artworks.length).toBe(1);
     expect(result.artworks[0]).not.toBeNull();
-    expect(result.artworks[0].name).toBe(newArtwork.name)
-    expect(result.artworks[0].year).toBe(newArtwork.year)
-    expect(result.artworks[0].description).toBe(newArtwork.description)
-    expect(result.artworks[0].type).toBe(newArtwork.type)
-    expect(result.artworks[0].mainImage).toBe(newArtwork.mainImage)
+    expect(result.artworks[0].name).toBe(newArtwork.name);
+    expect(result.artworks[0].year).toBe(newArtwork.year);
+    expect(result.artworks[0].description).toBe(newArtwork.description);
+    expect(result.artworks[0].type).toBe(newArtwork.type);
+    expect(result.artworks[0].mainImage).toBe(newArtwork.mainImage);
   });
 
   it('addArtworkMuseum should thrown exception for an invalid artwork', async () => {
@@ -92,10 +100,16 @@ describe('MuseumArtworkService', () => {
       description: faker.lorem.sentence(),
       address: faker.address.secondaryAddress(),
       city: faker.address.city(),
-      image: faker.image.imageUrl()
-    })
+      image: faker.image.imageUrl(),
+      foundedBefore: 1950,
+    });
 
-    await expect(() => service.addArtworkMuseum(newMuseum.id, "0")).rejects.toHaveProperty("message", "The artwork with the given id was not found");
+    await expect(() =>
+      service.addArtworkMuseum(newMuseum.id, '0'),
+    ).rejects.toHaveProperty(
+      'message',
+      'The artwork with the given id was not found',
+    );
   });
 
   it('addArtworkMuseum should throw an exception for an invalid museum', async () => {
@@ -103,16 +117,22 @@ describe('MuseumArtworkService', () => {
       name: faker.company.name(),
       year: parseInt(faker.random.numeric()),
       description: faker.lorem.sentence(),
-      type: "Painting",
-      mainImage: faker.image.imageUrl()
+      type: 'Painting',
+      mainImage: faker.image.imageUrl(),
     });
 
-    await expect(() => service.addArtworkMuseum("0", newArtwork.id)).rejects.toHaveProperty("message", "The museum with the given id was not found");
+    await expect(() =>
+      service.addArtworkMuseum('0', newArtwork.id),
+    ).rejects.toHaveProperty(
+      'message',
+      'The museum with the given id was not found',
+    );
   });
 
   it('findArtworkByMuseumIdArtworkId should return artwork by museum', async () => {
     const artwork: ArtworkEntity = artworksList[0];
-    const storedArtwork: ArtworkEntity = await service.findArtworkByMuseumIdArtworkId(museum.id, artwork.id, )
+    const storedArtwork: ArtworkEntity =
+      await service.findArtworkByMuseumIdArtworkId(museum.id, artwork.id);
     expect(storedArtwork).not.toBeNull();
     expect(storedArtwork.name).toBe(artwork.name);
     expect(storedArtwork.year).toBe(artwork.year);
@@ -122,12 +142,22 @@ describe('MuseumArtworkService', () => {
   });
 
   it('findArtworkByMuseumIdArtworkId should throw an exception for an invalid artwork', async () => {
-    await expect(()=> service.findArtworkByMuseumIdArtworkId(museum.id, "0")).rejects.toHaveProperty("message", "The artwork with the given id was not found");
+    await expect(() =>
+      service.findArtworkByMuseumIdArtworkId(museum.id, '0'),
+    ).rejects.toHaveProperty(
+      'message',
+      'The artwork with the given id was not found',
+    );
   });
 
   it('findArtworkByMuseumIdArtworkId should throw an exception for an invalid museum', async () => {
     const artwork: ArtworkEntity = artworksList[0];
-    await expect(()=> service.findArtworkByMuseumIdArtworkId("0", artwork.id)).rejects.toHaveProperty("message", "The museum with the given id was not found");
+    await expect(() =>
+      service.findArtworkByMuseumIdArtworkId('0', artwork.id),
+    ).rejects.toHaveProperty(
+      'message',
+      'The museum with the given id was not found',
+    );
   });
 
   it('findArtworkByMuseumIdArtworkId should throw an exception for an artwork not associated to the museum', async () => {
@@ -135,20 +165,32 @@ describe('MuseumArtworkService', () => {
       name: faker.company.name(),
       year: parseInt(faker.random.numeric()),
       description: faker.lorem.sentence(),
-      type: "Painting",
-      mainImage: faker.image.imageUrl()
+      type: 'Painting',
+      mainImage: faker.image.imageUrl(),
     });
 
-    await expect(()=> service.findArtworkByMuseumIdArtworkId(museum.id, newArtwork.id)).rejects.toHaveProperty("message", "The artwork with the given id is not associated to the museum");
+    await expect(() =>
+      service.findArtworkByMuseumIdArtworkId(museum.id, newArtwork.id),
+    ).rejects.toHaveProperty(
+      'message',
+      'The artwork with the given id is not associated to the museum',
+    );
   });
 
-  it('findArtworksByMuseumId should return artworks by museum', async ()=>{
-    const artworks: ArtworkEntity[] = await service.findArtworksByMuseumId(museum.id);
-    expect(artworks.length).toBe(5)
+  it('findArtworksByMuseumId should return artworks by museum', async () => {
+    const artworks: ArtworkEntity[] = await service.findArtworksByMuseumId(
+      museum.id,
+    );
+    expect(artworks.length).toBe(5);
   });
 
   it('findArtworksByMuseumId should throw an exception for an invalid museum', async () => {
-    await expect(()=> service.findArtworksByMuseumId("0")).rejects.toHaveProperty("message", "The museum with the given id was not found");
+    await expect(() =>
+      service.findArtworksByMuseumId('0'),
+    ).rejects.toHaveProperty(
+      'message',
+      'The museum with the given id was not found',
+    );
   });
 
   it('associateArtworksMuseum should update artworks list for a museum', async () => {
@@ -156,11 +198,14 @@ describe('MuseumArtworkService', () => {
       name: faker.company.name(),
       year: parseInt(faker.random.numeric()),
       description: faker.lorem.sentence(),
-      type: "Painting",
-      mainImage: faker.image.imageUrl()
+      type: 'Painting',
+      mainImage: faker.image.imageUrl(),
     });
 
-    const updatedMuseum: MuseumEntity = await service.associateArtworksMuseum(museum.id, [newArtwork]);
+    const updatedMuseum: MuseumEntity = await service.associateArtworksMuseum(
+      museum.id,
+      [newArtwork],
+    );
     expect(updatedMuseum.artworks.length).toBe(1);
 
     expect(updatedMuseum.artworks[0].name).toBe(newArtwork.name);
@@ -175,18 +220,28 @@ describe('MuseumArtworkService', () => {
       name: faker.company.name(),
       year: parseInt(faker.random.numeric()),
       description: faker.lorem.sentence(),
-      type: "Painting",
-      mainImage: faker.image.imageUrl()
+      type: 'Painting',
+      mainImage: faker.image.imageUrl(),
     });
 
-    await expect(()=> service.associateArtworksMuseum("0", [newArtwork])).rejects.toHaveProperty("message", "The museum with the given id was not found");
+    await expect(() =>
+      service.associateArtworksMuseum('0', [newArtwork]),
+    ).rejects.toHaveProperty(
+      'message',
+      'The museum with the given id was not found',
+    );
   });
 
   it('associateArtworksMuseum should throw an exception for an invalid artwork', async () => {
     const newArtwork: ArtworkEntity = artworksList[0];
-    newArtwork.id = "0";
+    newArtwork.id = '0';
 
-    await expect(()=> service.associateArtworksMuseum(museum.id, [newArtwork])).rejects.toHaveProperty("message", "The artwork with the given id was not found");
+    await expect(() =>
+      service.associateArtworksMuseum(museum.id, [newArtwork]),
+    ).rejects.toHaveProperty(
+      'message',
+      'The artwork with the given id was not found',
+    );
   });
 
   it('deleteArtworkToMuseum should remove an artwork from a museum', async () => {
@@ -194,20 +249,34 @@ describe('MuseumArtworkService', () => {
 
     await service.deleteArtworkMuseum(museum.id, artwork.id);
 
-    const storedMuseum: MuseumEntity = await museumRepository.findOne({where: {id: museum.id}, relations: ["artworks"]});
-    const deletedArtwork: ArtworkEntity = storedMuseum.artworks.find(a => a.id === artwork.id);
+    const storedMuseum: MuseumEntity = await museumRepository.findOne({
+      where: { id: museum.id },
+      relations: ['artworks'],
+    });
+    const deletedArtwork: ArtworkEntity = storedMuseum.artworks.find(
+      (a) => a.id === artwork.id,
+    );
 
     expect(deletedArtwork).toBeUndefined();
-
   });
 
   it('deleteArtworkToMuseum should thrown an exception for an invalid artwork', async () => {
-    await expect(()=> service.deleteArtworkMuseum(museum.id, "0")).rejects.toHaveProperty("message", "The artwork with the given id was not found");
+    await expect(() =>
+      service.deleteArtworkMuseum(museum.id, '0'),
+    ).rejects.toHaveProperty(
+      'message',
+      'The artwork with the given id was not found',
+    );
   });
 
   it('deleteArtworkToMuseum should thrown an exception for an invalid museum', async () => {
     const artwork: ArtworkEntity = artworksList[0];
-    await expect(()=> service.deleteArtworkMuseum("0", artwork.id)).rejects.toHaveProperty("message", "The museum with the given id was not found");
+    await expect(() =>
+      service.deleteArtworkMuseum('0', artwork.id),
+    ).rejects.toHaveProperty(
+      'message',
+      'The museum with the given id was not found',
+    );
   });
 
   it('deleteArtworkToMuseum should thrown an exception for an non asocciated artwork', async () => {
@@ -215,11 +284,15 @@ describe('MuseumArtworkService', () => {
       name: faker.company.name(),
       year: parseInt(faker.random.numeric()),
       description: faker.lorem.sentence(),
-      type: "Painting",
-      mainImage: faker.image.imageUrl()
+      type: 'Painting',
+      mainImage: faker.image.imageUrl(),
     });
 
-    await expect(()=> service.deleteArtworkMuseum(museum.id, newArtwork.id)).rejects.toHaveProperty("message", "The artwork with the given id is not associated to the museum");
+    await expect(() =>
+      service.deleteArtworkMuseum(museum.id, newArtwork.id),
+    ).rejects.toHaveProperty(
+      'message',
+      'The artwork with the given id is not associated to the museum',
+    );
   });
-
 });

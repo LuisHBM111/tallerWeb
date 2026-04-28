@@ -5,7 +5,16 @@ import {
   BusinessError,
   BusinessLogicException,
 } from '../shared/errors/business-errors';
+import { MuseumQueryDto } from './dto/museum-query.dto';
 import { MuseumEntity } from './museum.entity/museum.entity';
+
+export type MuseumPaginatedResult = {
+  data: MuseumEntity[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
 
 @Injectable()
 export class MuseumService {
@@ -14,10 +23,44 @@ export class MuseumService {
     private readonly museumRepository: Repository<MuseumEntity>,
   ) {}
 
-  async findAll(): Promise<MuseumEntity[]> {
-    return await this.museumRepository.find({
-      relations: ['exhibitions', 'artworks'],
-    });
+  async findAll(
+    filters: MuseumQueryDto = new MuseumQueryDto(),
+  ): Promise<MuseumPaginatedResult> {
+    const query = this.museumRepository
+      .createQueryBuilder('museum')
+      .leftJoinAndSelect('museum.exhibitions', 'exhibitions')
+      .leftJoinAndSelect('museum.artworks', 'artworks');
+
+    if (filters.city) {
+      query.andWhere('LOWER(museum.city) LIKE :city', {
+        city: `%${filters.city.toLowerCase()}%`,
+      });
+    }
+
+    if (filters.name) {
+      query.andWhere('LOWER(museum.name) LIKE :name', {
+        name: `%${filters.name.toLowerCase()}%`,
+      });
+    }
+
+    if (filters.foundedBefore) {
+      query.andWhere('museum.foundedBefore < :foundedBefore', {
+        foundedBefore: filters.foundedBefore,
+      });
+    }
+
+    const [data, total] = await query
+      .skip((filters.page - 1) * filters.limit)
+      .take(filters.limit)
+      .getManyAndCount();
+
+    return {
+      data,
+      total,
+      page: filters.page,
+      limit: filters.limit,
+      totalPages: Math.ceil(total / filters.limit),
+    };
   }
 
   async findOne(id: string): Promise<MuseumEntity> {
